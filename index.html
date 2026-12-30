@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="5問チャレンジ">
+<title>5問チャレンジ</title>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#1d2b2a;--sub:#566664;--line:#cfdbd8;--main:#0f6b5f;--on:#fff;--ok:#1b7a3d;--okbg:#e0f3e6;--ng:#b3372b;--ngbg:#fbe6e3}
+@media(prefers-color-scheme:dark){:root{--bg:#131b1a;--card:#1d2826;--ink:#e9f1ef;--sub:#a5b6b3;--line:#364744;--main:#62cbb9;--on:#0d1f1c;--ok:#7bd99a;--okbg:#1b3a27;--ng:#ff9d92;--ngbg:#43211d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:26px;line-height:1.4;margin:8px 0}
+h2{font-size:18px;margin:28px 0 8px}
+p{margin:8px 0}
+.sub{color:var(--sub);font-size:15px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.primary{background:var(--main);color:var(--on);border-color:var(--main);font-weight:700;width:100%;margin-top:16px}
+.link{border:0;background:none;color:var(--sub);font-size:15px;padding:8px}
+.q{font-size:20px;font-weight:700;line-height:1.6;margin:12px 0 16px;white-space:pre-line}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left}
+.opts button:disabled{opacity:1;color:var(--ink);cursor:default}
+.opts .ok{background:var(--okbg);border:2px solid var(--ok)}
+.opts .ng{background:var(--ngbg);border:2px solid var(--ng)}
+.ex{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card)}
+.ex b.o{color:var(--ok)}.ex b.x{color:var(--ng)}
+.dots{display:flex;gap:6px}.dots i{width:22px;height:8px;border-radius:4px;background:var(--line)}
+.dots .o{background:var(--ok)}.dots .x{background:var(--ng)}
+.vid{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.time{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+label{display:block;margin:12px 0}
+input,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin-right:8px}
+textarea{min-height:130px}
+.err{color:var(--ng);font-weight:700}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+"use strict";
+/* ===== 問題データ [問題, 正解, まちがい1, まちがい2, まちがい3, 解説] ===== */
+const BANK={
+国語:[
+["「永久」の読み方は？","えいきゅう","えいく","ながひさ","えきゅう","「永」は「エイ」、「久」は「キュウ」と読みます。"],
+["「快い」の読み方は？","こころよい","いさぎよい","きもちよい","かいい","「快い風」のように使います。"],
+["「険しい」の読み方は？","けわしい","はげしい","きびしい","あやしい","「険しい山道」のように使います。"],
+["「志す」の読み方は？","こころざす","さす","しるす","めざす","「医者を志す」のように使います。"],
+["「率いる」の読み方は？","ひきいる","もちいる","しいる","みちびいる","「チームを率いる」のように使います。"],
+["「雑木林」の読み方は？","ぞうきばやし","ざつぼくばやし","ざっきりん","ざつきばやし","いろいろな木が混じって生えている林です。"],
+["「気温を＿＿る」の「はかる」に合う漢字は？","測","計","量","図","温度や長さは「測る」。時間は「計る」、重さは「量る」です。"],
+["「公園に人が＿＿れる」の「あらわれる」に合う漢字は？","現","表","著","洗","姿が見えるようになるのは「現れる」です。"],
+["「夏は＿＿い」。気温が高いときの「あつい」は？","暑","厚","熱","圧","気温は「暑い」、お湯などは「熱い」、本などは「厚い」です。"],
+["「にげる犬を＿＿う」の「おう」に合う漢字は？","追","負","終","置","後ろから追いかけるのは「追う」です。「負う」は、せおうことや責任を引き受けることです。"],
+["「先生が給食を食べる」を尊敬語にすると？","先生が給食をめし上がる","先生が給食をいただく","先生が給食を食べます","先生が給食をさし上げる","「めし上がる」が尊敬語、「いただく」はけんじょう語です。"],
+["「わたしが先生の家に行く」をけんじょう語にすると？","うかがう","いらっしゃる","おいでになる","来られる","自分の動作をへりくだるときは「うかがう」を使います。"],
+["「お客様が来る」を尊敬語にすると？","お客様がいらっしゃる","お客様がまいる","お客様がうかがう","お客様が来ます","「まいる」「うかがう」は自分の動作に使います。"],
+["「校長先生が言う」を尊敬語にすると？","おっしゃる","申す","申し上げる","言います","「申す」「申し上げる」はけんじょう語です。"],
+["和語はどれ？","昼ごはん","昼食","ランチ","給食","昔から日本にあった言葉が和語です。「昼食」は漢語、「ランチ」は外来語です。"],
+["漢語はどれ？","開始","始まり","スタート","始める","「開始」は音で読む漢語です。"],
+["外来語はどれ？","ノート","帳面","書物","手紙","主にヨーロッパなどの外国語から入った言葉が外来語です。"],
+["「増加」の反対の意味の言葉は？","減少","上昇","追加","不足","「増える」の反対は「減る」です。"],
+["「賛成」の反対の意味の言葉は？","反対","同意","賛同","相談","「同意」「賛同」は賛成と似た意味です。"],
+["「原因」の反対の意味の言葉は？","結果","理由","目的","方法","ものごとのもとが原因、そこから起こったことが結果です。"],
+["似た意味の漢字を組み合わせた熟語は？","救助","強弱","読書","新車","「救う」と「助ける」で、似た意味です。"],
+["反対の意味の漢字を組み合わせた熟語は？","売買","永久","登山","深海","「売る」と「買う」で、反対の意味です。"],
+["「非」がついて正しい言葉になるのは？","非常識","非完成","非関心","非可能","ほかは「未完成」「無関心」「不可能」です。"],
+["「石の上にも三年」の意味は？","がまんして続ければ成果が出る","石はとてもかたい","三年に一度は休むとよい","重い物はゆっくり運ぶ","つらくても、しんぼう強く続けることの大切さを言います。"],
+["「急がば回れ」の意味は？","急ぐときほど確実な方法がよい","急いで回るとあぶない","遠回りは必ず損をする","早い者が勝つ","あわてず確実に進むほうが、結局は早いということです。"],
+["「目を丸くする」の意味は？","おどろく","おこる","ねむくなる","よく調べる","びっくりして目を大きく開く様子です。"],
+["俳句で、冬の季語はどれ？","雪だるま","ひまわり","こいのぼり","赤とんぼ","「ひまわり」は夏、「こいのぼり」は夏、「赤とんぼ」は秋の季語です。"],
+["次の言葉で、春の初めごろを表すものは？","立春","立秋","冬至","夏至","立春は2月4日ごろ。こよみの上で春が始まる日です。"],
+["「冬至」はどんな日？","一年で昼がいちばん短い日","一年で昼がいちばん長い日","昼と夜がほぼ同じ長さの日","一年でいちばん寒い日","12月22日ごろです。ゆず湯に入る習慣があります。"],
+["『竹取物語』に出てくる人物は？","かぐや姫","桃太郎","うらしま太郎","源義経","竹の中から見つかった、かぐや姫の物語です。"]
+],
+理科:[
+["電磁石を強くする方法は？","コイルのまき数を増やす","コイルのまき数を減らす","電流を小さくする","鉄しんをぬく","まき数を増やす、または電流を大きくすると強くなります。"],
+["電磁石の説明で正しいのは？","電流を流したときだけ磁石になる","いつも磁石のままである","N極しかない","紙も引きつける","電流を止めると、磁石のはたらきがほぼなくなります。"],
+["電磁石のN極とS極を入れかえるには？","電流の向きを逆にする","まき数を増やす","電流を大きくする","導線を長くする","電流の向きが逆になると、極も入れかわります。"],
+["電磁石のしんに使うとよいものは？","鉄","木","アルミニウム","ガラス","鉄は磁石になるので、電磁石が強くなります。"],
+["電流の大きさをはかる器具は？","電流計","温度計","上皿てんびん","方位磁針","単位はA（アンペア）です。"],
+["電流計は、回路にどうつなぐ？","直列につなぐ","へい列につなぐ","かん電池だけに直接つなぐ","どこにもつながない","かん電池だけに直接つなぐと、こわれることがあります。"],
+["モーターが利用しているものは？","電磁石のはたらき","ふりこのはたらき","水のじょう発","光の反射","電磁石と磁石が引き合ったり、しりぞけ合ったりして回ります。"],
+["水100gに食塩10gをとかすと、水よう液の重さは？","110g","100g","90g","105g","とけて見えなくなっても、重さはなくなりません。"],
+["食塩が水にとける量を増やす方法は？","水の量を増やす","よくかき混ぜ続ける","入れ物を大きくする","水を冷やす","かき混ぜるととける速さは増しますが、とける限度の量は変わりません。"],
+["水の温度を上げると、とける量が大きく増えるのは？","ミョウバン","食塩","砂","鉄","食塩は、温度を上げてもとける量があまり変わりません。"],
+["食塩水から食塩を取り出す方法は？","水をじょう発させる","ろ過する","よくかき混ぜる","水を加える","とけている食塩は、ろ紙を通りぬけてしまいます。"],
+["ろ過で取り出せるものは？","水にとけ残ったつぶ","水にとけた食塩","水にとけた砂糖","水にとけたミョウバン","ろ紙は、とけていないつぶだけをこし取ります。"],
+["水よう液の説明で正しいのは？","すき通っている","必ず無色である","時間がたつと底にしずむ","上のほうほどうすい","色がついていても、すき通っていれば水よう液です。"],
+["ふりこが1往復する時間は、何で変わる？","ふりこの長さ","おもりの重さ","ふれはば","おもりの色","長さだけで決まり、長いほど時間がかかります。"],
+["ふりこの長さを長くすると、1往復の時間は？","長くなる","短くなる","変わらない","0になる","短くしたいときは、ふりこを短くします。"],
+["ふりこのおもりを重くすると、1往復の時間は？","変わらない","長くなる","短くなる","2倍になる","重さは関係ありません。"],
+["人の受精卵の大きさは、およそどれくらい？","0.1mm","1cm","5cm","1mm","はりで紙につけた小さなあなくらいの大きさです。"],
+["人の子どもは、母親のおなかで約何週間育つ？","38週","10週","20週","60週","受精から約38週で生まれます。"],
+["母親と子どもをつないでいるものは？","へそのお","羊水","血管だけ","食道","たいばんとへそのおを通して、養分を受け取ります。"],
+["羊水のはたらきは？","外からの力をやわらげて子どもを守る","養分を作る","空気を送る","骨を作る","子どもは羊水の中にうかんだようになっています。"],
+["メダカのめすの見分け方で正しいのは？","せびれに切れこみがない","せびれに切れこみがある","体が赤い","しりびれが大きく平行四辺形に近い","おすは、せびれに切れこみがあり、しりびれが平行四辺形に近い形です。"],
+["日本付近の天気は、およそどう変わる？","西から東へ","東から西へ","南から北へ","変わらない","雲が西から東へ動くためです。"],
+["冬に、日本海側で雪が多い主な理由は？","北西の季節風が海の上でしめるから","南から暑い空気が来るから","台風が多いから","海がこおるから","しめった空気が山にぶつかり、日本海側に雪をふらせます。"],
+["雨をふらせることが多い、黒っぽい雲は？","らんそう雲","けん雲","けんせき雲","ひつじ雲","らんそう雲は「雨雲」とも呼ばれます。"],
+["種子の発芽に必要な条件は？","水・空気・適当な温度","水・日光・肥料","土・日光・水","肥料・空気・土","発芽のための養分は種子の中にあるので、肥料はいりません。"],
+["インゲンマメの種子に多くふくまれる養分は？","でんぷん","食塩","油だけ","鉄","ヨウ素液をつけると、青むらさき色になります。"],
+["ヨウ素液をでんぷんにつけると何色になる？","青むらさき色","赤色","黄色","緑色","でんぷんがあるかどうかを調べる方法です。"],
+["おしべの花粉が、めしべの先につくことを何という？","受粉","受精","発芽","ふ化","受粉すると、めしべのもとが実になります。"],
+["川の曲がっているところで、流れが速いのは？","外側","内側","どちらも同じ","川底だけ","外側はけずられて、がけになりやすいです。"],
+["流れる水が地面をけずるはたらきは？","しん食","運ぱん","たい積","じょう発","運ぶのが運ぱん、積もらせるのがたい積です。"]
+],
+社会:[
+["日本の国土のうち、森林のしめる割合は？","約3分の2","約10分の1","約3分の1","約5分の1","日本は世界の中でも森林の割合が高い国です。"],
+["木を植えて、人が手入れをして育てた森林は？","人工林","天然林","原生林","ねったい林","自然の力で育った森林は天然林です。"],
+["人工林で、一部の木を切って日光を入れる作業は？","間ばつ","田植え","しろかき","ほそう","残した木が太く元気に育ちます。"],
+["森林のはたらきとして正しいのは？","雨水をたくわえる","地震を止める","石油を作る","海をうめ立てる","「緑のダム」とも呼ばれ、土砂くずれも防ぎます。"],
+["地震のあとに、海の水が大きな波となっておし寄せるのは？","津波","高潮","こう水","満潮","海底で起きた地震などが原因です。"],
+["強いゆれが来る前に知らせる、気象庁の情報は？","緊急地震速報","天気予報","熱中症警戒アラート","花粉情報","聞いたら、まず身を守る行動をとります。"],
+["災害のひ害が予想されるはん囲や、ひなん場所をしめした地図は？","ハザードマップ","路線図","地球儀","天気図","自分の家の周りも確かめておきましょう。"],
+["2011年3月11日に起きた災害は？","東日本大震災","阪神・淡路大震災","関東大震災","熊本地震","阪神・淡路大震災は1995年です。"],
+["災害のひ害をできるだけ減らそうとする考えは？","減災","増産","輸出","分業","完全には防げなくても、備えでひ害を小さくします。"],
+["水俣病の原因となった物質は？","有機水銀","カドミウム","二酸化炭素","食塩","工場の排水にふくまれていました。"],
+["富山県の神通川流域で起きた公害病は？","イタイイタイ病","水俣病","四日市ぜんそく","新潟水俣病","鉱山から流れたカドミウムが原因です。"],
+["四日市ぜんそくの原因は？","工場のけむりによる大気のよごれ","川の水のよごれ","そう音","ゴミのうめ立て","三重県四日市市の石油化学工場のけむりが原因でした。"],
+["情報を多くの人に一度に送る方法や仕組みは？","マスメディア","コンビナート","ジャストインタイム","トレーサビリティ","テレビ、新聞、ラジオなどです。"],
+["新聞やテレビの情報を受け取るときに大切なことは？","ほかの情報ともくらべて判断する","最初に見た情報だけを信じる","すべてうそだと考える","見出しだけを読む","正しく選んで活用する力を、メディアリテラシーといいます。"],
+["インターネットの使い方で正しいのは？","自分の住所を公開しない","パスワードを友達に教える","人の写真を無断でのせる","うわさをすぐに広める","個人情報は、自分のものも他人のものも守ります。"],
+["店で、商品のバーコードを読み取って売り上げを管理する仕組みは？","POSシステム","GPS","ハザードマップ","AED","何がいつ売れたかが分かり、仕入れに役立ちます。"],
+["日本の最北端の島は？","択捉島","南鳥島","沖ノ鳥島","与那国島","南鳥島は東、沖ノ鳥島は南、与那国島は西のはしです。"],
+["日本の最東端の島は？","南鳥島","択捉島","沖ノ鳥島","与那国島","東京都に属しています。"],
+["日本の領土の周りの海で、沿岸から12海里までは？","領海","公海","はい他的経済水域","大陸","はい他的経済水域は200海里までです。"],
+["米づくりで、土に水を入れて平らにする作業は？","しろかき","田おこし","だっこく","いねかり","しろかきのあとに田植えをします。"],
+["消費量のうち、国内で生産している割合を何という？","食料自給率","人口密度","関税","貿易額","日本の食料自給率は、主な国の中で低いほうです。"],
+["農産物がいつ、どこで作られたかを追える仕組みは？","トレーサビリティ","リサイクル","オートメーション","ボランティア","食の安全を確かめるのに役立ちます。"],
+["関東から九州北部の海ぞいに、工業地域が帯のように続くところは？","太平洋ベルト","日本海ベルト","フォッサマグナ","シルクロード","船で原料や製品を運ぶのに便利です。"],
+["日本で最も工業生産額が多い工業地帯は？","中京工業地帯","京浜工業地帯","阪神工業地帯","北九州工業地域","愛知県を中心に、自動車工業がさかんです。"],
+["自動車工場に部品をとどける工場を何という？","関連工場","製鉄所","発電所","市場","必要な部品を、必要なときに必要な量だけとどけます。"],
+["必要な部品を、必要なときに必要な量だけ作って運ぶ仕組みは？","ジャスト・イン・タイム方式","フェアトレード","地産地消","産地直送","部品の置き場所や、むだを減らせます。"],
+["日本が原油を最も多く輸入している地いきは？","西アジア（中東）","ヨーロッパ","南アメリカ","オセアニア","サウジアラビアやアラブ首長国連邦などです。"],
+["外国から品物を買うことを何という？","輸入","輸出","生産","消費","外国に売ることは輸出です。"],
+["一年中あたたかい沖縄県でさかんに作られている作物は？","さとうきび","りんご","てんさい","ホップ","てんさいは北海道でさかんです。"],
+["冬に、日本海側の地いきで多くふるものは？","雪","ひょう","黄砂","夕立","しめった季節風が山にぶつかり、雪が多くなります。"]
+],
+英語:[
+["「1月」は英語で？","January","June","July","February","Juneは6月、Julyは7月、Februaryは2月です。"],
+["「2月」は英語で？","February","January","March","August","Marchは3月、Augustは8月です。"],
+["「3月」は英語で？","March","May","April","November","Mayは5月、Aprilは4月です。"],
+["「冬」は英語で？","winter","summer","spring","fall","summerは夏、springは春、fallは秋です。"],
+["「水曜日」は英語で？","Wednesday","Tuesday","Thursday","Saturday","Tuesdayは火曜日、Thursdayは木曜日です。"],
+["「木曜日」は英語で？","Thursday","Tuesday","Wednesday","Sunday","TuesdayとThursdayはまちがえやすいので注意です。"],
+["When is your birthday? の意味は？","誕生日はいつですか","誕生日に何がほしいですか","どこで生まれましたか","何さいですか","Whenは「いつ」という意味です。"],
+["What do you want for your birthday? の意味は？","誕生日に何がほしいですか","誕生日はいつですか","誕生日は楽しかったですか","だれの誕生日ですか","wantは「ほしい」という意味です。"],
+["「わたしは泳げます」は？","I can swim.","I can't swim.","I want to swim.","I like swimming pools.","can は「〜できる」です。"],
+["She can sing well. の意味は？","彼女は上手に歌えます","彼は上手に歌えます","彼女は歌が好きです","彼女は歌いたいです","she は「彼女」、he は「彼」です。"],
+["He can't ski. の意味は？","彼はスキーができません","彼はスキーができます","彼女はスキーができません","彼はスキーが好きです","can't は「〜できない」です。"],
+["Where is the station? の意味は？","駅はどこですか","駅はいつ開きますか","駅は大きいですか","だれが駅にいますか","Whereは「どこ」という意味です。"],
+["Turn right. の意味は？","右に曲がって","左に曲がって","まっすぐ行って","止まって","leftは「左」です。"],
+["Go straight. の意味は？","まっすぐ行って","右に曲がって","もどって","急いで","straightは「まっすぐ」です。"],
+["「机の下に」は英語で？","under the desk","on the desk","in the desk","by the desk","onは「上に」、inは「中に」、byは「そばに」です。"],
+["The cat is on the box. ねこはどこ？","箱の上","箱の中","箱の下","箱のそば","onは「〜の上に」です。"],
+["「病院」は英語で？","hospital","library","post office","museum","libraryは図書館、post officeは郵便局です。"],
+["「図書館」は英語で？","library","hospital","park","school","museumは美術館や博物館です。"],
+["「消防士」は英語で？","firefighter","police officer","doctor","farmer","fireは「火」です。"],
+["What would you like? はどんな場面で使う？","レストランで注文を聞くとき","道をたずねるとき","別れるとき","あやまるとき","「何になさいますか」というていねいな言い方です。"],
+["「ピザをください」とていねいに言うと？","I'd like pizza.","I am pizza.","I can pizza.","I go pizza.","I'd like 〜 は「〜がほしいのですが」です。"],
+["How much is it? の意味は？","いくらですか","いくつですか","何時ですか","どこですか","ねだんをたずねる言い方です。"],
+["「520」を英語で言うと？","five hundred twenty","fifty-two","five thousand twenty","two hundred fifty","hundred は「百」です。"],
+["What time do you get up? の意味は？","何時に起きますか","何時にねますか","何曜日ですか","何を食べますか","get up は「起きる」です。"],
+["I usually wash the dishes. の意味は？","ふだん皿をあらいます","一度も皿をあらいません","いつか皿をあらいたいです","皿がほしいです","usually は「ふだん、たいてい」です。"],
+["「いつも」を表す英語は？","always","never","sometimes","usually","neverは「決して〜ない」、sometimesは「ときどき」です。"],
+["I want to go to Italy. の意味は？","イタリアに行きたいです","イタリアに行きました","イタリア出身です","イタリアが好きです","want to 〜 は「〜したい」です。"],
+["Happy New Year! はいつのあいさつ？","新年","クリスマス","誕生日","ハロウィン","「あけましておめでとう」にあたります。"],
+["It's snowy today. 今日の天気は？","雪","雨","晴れ","くもり","rainyは雨、sunnyは晴れ、cloudyはくもりです。"],
+["Who is this? の意味は？","この人はだれですか","これは何ですか","ここはどこですか","なぜですか","Whoは「だれ」という意味です。"]
+]};
+/* ===== 算数（毎回数字が変わる） ===== */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), P=a=>a[R(0,a.length-1)];
+const n=x=>String(+x.toFixed(3));
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fr=(a,b)=>{const g=gcd(a,b);a/=g;b/=g;return b===1?String(a):a+"/"+b};
+function num(q,ans,cands,unit,ex){ // まちがいの選択肢を重複なしで3つそろえる
+  const s=new Set(),out=[];s.add(n(ans));
+  for(const c of [...cands,ans+1,ans*2,ans+2,ans+10,ans+5]){
+    if(out.length<3&&c>0&&!s.has(n(c))){s.add(n(c));out.push(n(c)+unit)}
+  }
+  return [q,n(ans)+unit,...out,ex];
+}
+const MATH=[
+ ()=>{const b=R(2,12)*50,p=P([10,20,30,40,60,80]),a=b*p/100;return num(`${b}円の${p}%は何円？`,a,[b-a,b*p/1000,a+10],"円",`${p}%は${p/100}。${b}×${p/100}＝${n(a)}`)},
+ ()=>{const b=R(4,20)*100,p=P([10,20,30,40]),a=b*(100-p)/100;return num(`${b}円の品物を${p}%引きで買うと何円？`,a,[b-a,b-p,b+b*p/100],"円",`はらうのは${100-p}%。${b}×${(100-p)/100}＝${n(a)}`)},
+ ()=>{const b=P([20,40,50,80]),p=P([20,30,40,60,80]),a=b*p/100;if(a%1)return MATH[2]();return num(`定員${b}人のバスに${a}人乗っています。定員の何%？`,p,[100-p,a,p/10],"%",`${a}÷${b}＝${n(a/b)}、つまり${p}%`)},
+ ()=>{const d=R(2,15);return num(`直径${d}cmの円の円周は何cm？（円周率3.14）`,d*3.14,[d*3.14/2,d*3.14*2,d+3.14],"cm",`直径×3.14なので、${d}×3.14＝${n(d*3.14)}`)},
+ ()=>{const r=R(2,9);return num(`半径${r}cmの円の円周は何cm？（円周率3.14）`,r*6.28,[r*3.14,r*r*3.14,r*12.56],"cm",`直径は${r*2}cm。${r*2}×3.14＝${n(r*6.28)}`)},
+ ()=>{const v=R(4,9)*10,t=R(2,6);return num(`時速${v}kmの車が${t}時間に進む道のりは？`,v*t,[v+t,v*(t+1),v*(t-1)],"km",`速さ×時間なので、${v}×${t}＝${v*t}`)},
+ ()=>{const v=R(4,9)*10,t=R(2,6);return num(`${v*t}kmの道のりを${t}時間で走る車の時速は？`,v,[v+10,v-10,v*2],"km",`道のり÷時間なので、${v*t}÷${t}＝${v}`)},
+ ()=>{const v=R(5,9)*10,t=R(3,12);return num(`分速${v}mで${v*t}m歩くと、何分かかる？`,t,[t+1,t+2,t-1],"分",`道のり÷速さなので、${v*t}÷${v}＝${t}`)},
+ ()=>{const m=R(6,20),a=R(1,4),b=R(1,4),x=[m-a,m+a,m-b,m+b];return num(`${x.join("、")} の平均は？`,m,[m+1,m-1,m*4],"",`合計${m*4}÷4＝${m}`)},
+ ()=>{const b=R(3,12)*2,h=R(3,11);return num(`底辺${b}cm、高さ${h}cmの三角形の面積は？`,b*h/2,[b*h,b+h,b*h/2+b],"cm²",`底辺×高さ÷2なので、${b}×${h}÷2＝${b*h/2}`)},
+ ()=>{const b=R(4,14),h=R(3,11);return num(`底辺${b}cm、高さ${h}cmの平行四辺形の面積は？`,b*h,[b*h/2,(b+h)*2,b*h+b],"cm²",`底辺×高さなので、${b}×${h}＝${b*h}`)},
+ ()=>{const a=R(3,8),b=a+R(2,6),h=R(2,5)*2;return num(`上底${a}cm、下底${b}cm、高さ${h}cmの台形の面積は？`,(a+b)*h/2,[(a+b)*h,a*b,b*h],"cm²",`（${a}＋${b}）×${h}÷2＝${(a+b)*h/2}`)},
+ ()=>{const a=R(3,9),b=R(3,9),c=R(2,8);return num(`たて${a}cm、横${b}cm、高さ${c}cmの直方体の体積は？`,a*b*c,[a*b+c,(a+b)*c,a*b*c*2],"cm³",`${a}×${b}×${c}＝${a*b*c}`)},
+ ()=>{const [a,b]=P([[2,3],[3,4],[2,5],[3,5],[4,5],[4,6],[3,8]]),l=a*b/gcd(a,b),s=l/a+l/b,ans=fr(s,l);const w=[fr(2,a+b),fr(s+1,l),fr(1,l),fr(s+2,l),fr(s+3,l)].filter((x,i,A)=>x!==ans&&A.indexOf(x)===i);return [`1/${a} ＋ 1/${b} は？`,ans,w[0],w[1],w[2],`通分して ${l/a}/${l} ＋ ${l/b}/${l} ＝ ${ans}`]},
+ ()=>{const k=P([[5,"正五角形",72],[6,"正六角形",60],[8,"正八角形",45],[10,"正十角形",36]]);return num(`円の中心のまわりを等分して${k[1]}をかきます。中心の角は何度ずつ？`,k[2],[90,120,30],"度",`360÷${k[0]}＝${k[2]}`)},
+ ()=>{const k=P([[3,"三角柱"],[4,"四角柱"],[5,"五角柱"],[6,"六角柱"]]);return num(`${k[1]}の面は全部でいくつ？`,k[0]+2,[k[0],k[0]*2,k[0]*3],"つ",`側面が${k[0]}つ、底面が2つなので、${k[0]+2}つ`)},
+ ()=>{const w=R(3,9),l=R(3,9);return num(`${l}Lのガソリンで${w*l}km走る車があります。1Lあたり何km走る？`,w,[w+1,w*l,w+2],"km",`${w*l}÷${l}＝${w}`)},
+ ()=>{const a=R(12,48)/10,b=R(2,9)/10;return num(`${n(a)}×${n(b)} は？`,a*b,[a*b*10,a*b/10,a+b],"",`整数のかけ算をして、小数点を合わせます。答えは${n(a*b)}`)}
+];
+/* ===== 保存 ===== */
+const KEY="gomon1";
+const DEF={pin:"",count:5,pass:4,min:10,subj:["国語","算数","理科","社会","英語"],videos:[],extra:"",left:0,seen:[],resume:null};
+let S={...DEF};
+try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
+/* ===== 画面の部品 ===== */
+const app=document.getElementById("app");
+function el(t,p={},...k){const e=document.createElement(t);for(const x in p){if(x.startsWith("on"))e[x]=p[x];else if(x==="class")e.className=p[x];else if(x in e)e[x]=p[x];else e.setAttribute(x,p[x])}e.append(...k);return e}
+const show=(...k)=>{stopVideo();app.replaceChildren(...k);scrollTo(0,0)};
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+/* ===== ホーム ===== */
+function home(){
+  if(!S.pin)return setup();
+  const has=S.left>0;
+  show(el("div",{class:"bar"},el("span",{class:"sub"},"5問チャレンジ"),el("button",{class:"link",onclick:gate},"保護者の設定")),
+    el("h1",{},has?`あと ${mmss(S.left)} 見られます`:`${S.count}問にちょうせんしよう`),
+    el("p",{class:"sub"},`${S.count}問中${S.pass}問正解で、動画を${S.min}分見られます。`),
+    has?el("button",{class:"primary",onclick:pick},"動画を選ぶ"):el("button",{class:"primary",onclick:quiz},"問題を始める"));
+}
+function setup(){
+  const i=el("input",{inputMode:"numeric",maxLength:8,type:"password",autocomplete:"off"}),m=el("p",{class:"err"});
+  show(el("h1",{},"はじめに保護者が設定します"),el("p",{class:"sub"},"設定画面を開くための暗証番号を決めてください。ほかで使っている番号はさけてください。"),
+    el("label",{},"暗証番号（4〜8けたの数字）",i),m,
+    el("button",{class:"primary",onclick(){if(!/^\d{4,8}$/.test(i.value)){m.textContent="4〜8けたの数字で入力してください。";return}S.pin=i.value;if(!save()){m.textContent="この端末では保存できません。プライベートブラウズを切ってください。";S.pin="";return}settings()}},"決定"));
+}
+function gate(){
+  const i=el("input",{inputMode:"numeric",type:"password",autocomplete:"off"}),m=el("p",{class:"err"});
+  show(el("h1",{},"保護者の設定"),el("label",{},"暗証番号",i),m,
+    el("button",{class:"primary",onclick(){i.value===S.pin?settings():m.textContent="暗証番号がちがいます。"}},"開く"),el("button",{class:"link",onclick:home},"もどる"));
+}
+/* ===== 動画URL ===== */
+function parse(line){
+  const m=line.match(/^(.*?)[\s　]*(https?:\/\/\S+)\s*$/);if(!m)return null;
+  let u;try{u=new URL(m[2])}catch(e){return null}
+  const h=u.hostname.replace(/^(www|m)\./,"");let v="",l="";
+  if(h==="youtu.be")v=u.pathname.slice(1);
+  else if(h==="youtube.com"){
+    v=u.searchParams.get("v")||(u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/)||[])[1]||"";
+    const c=u.pathname.match(/^\/channel\/UC([\w-]+)/);if(c)l="UU"+c[1];
+  }else return null;
+  l=l||u.searchParams.get("list")||"";
+  if(!/^[\w-]{11}$/.test(v))v="";
+  if(!/^[\w-]*$/.test(l))l="";
+  return v||l?{name:m[1].trim()||"動画",v,l,url:m[2]}:null;
+}
+function parseExtra(t){
+  const o=[],bad=[];
+  t.split("\n").forEach((x,i)=>{if(!x.trim())return;const c=x.split(/[,，\t]/).map(s=>s.trim());
+    if(c.length>=6&&(BANK[c[0]]||c[0]==="算数")&&c.slice(1,6).every(Boolean)&&new Set(c.slice(2,6)).size===4)o.push({s:c[0],d:[c[1],c[2],c[3],c[4],c[5],c.slice(6).join("、")]});else bad.push(i+1)});
+  return{o,bad};
+}
+function settings(){
+  const N=(v,a,b)=>el("input",{type:"number",value:v,min:a,max:b,inputMode:"numeric"});
+  const c=N(S.count,1,30),p=N(S.pass,1,30),t=N(S.min,1,60),m=el("p",{class:"err"});
+  const v=el("textarea",{value:S.videos.map(x=>x.name+" "+x.url).join("\n"),placeholder:"理科の実験 https://www.youtube.com/watch?v=..."});
+  const x=el("textarea",{value:S.extra,placeholder:"算数,12×3は？,36,33,42,30,10×3と2×3をたす"});
+  const sub=DEF.subj.map(s=>[s,el("input",{type:"checkbox",checked:S.subj.includes(s)})]);
+  show(el("h1",{},"保護者の設定"),
+    el("label",{},"1回の問題数",c),el("label",{},"合格に必要な正解数",p),el("label",{},"見られる時間（分）",t),
+    el("h2",{},"教科"),...sub.map(([s,b])=>el("label",{},b,s)),
+    el("h2",{},"見せる動画"),el("p",{class:"sub"},"1行に1つ、「名前 URL」の形で入れます。動画、再生リスト、「youtube.com/channel/UC…」形式のチャンネルが使えます。"),v,
+    el("h2",{},"問題の追加（なくてもかまいません）"),el("p",{class:"sub"},"1行に「教科,問題,正解,まちがい,まちがい,まちがい,解説」の順で入れます。"),x,m,
+    el("button",{class:"primary",onclick(){
+      const C=+c.value,Q=+p.value,T=+t.value,su=sub.filter(a=>a[1].checked).map(a=>a[0]);
+      const L=v.value.split("\n").filter(a=>a.trim()),V=L.map(parse),bad=V.findIndex(a=>!a),E=parseExtra(x.value);
+      m.textContent=!(Number.isInteger(C)&&C>=1&&C<=30)?"問題数は1〜30にしてください。":!(Number.isInteger(Q)&&Q>=1&&Q<=C)?"正解数は、問題数以下にしてください。":!(T>=1&&T<=60)?"時間は1〜60分にしてください。":!su.length?"教科を1つ以上選んでください。":bad>=0?`動画の${bad+1}行目を読み取れません。URLを確かめてください。`:E.bad.length?`追加問題の${E.bad.join("、")}行目の形を確かめてください。`:"";
+      if(m.textContent)return;
+      Object.assign(S,{count:C,pass:Q,min:T,subj:su,videos:V,extra:x.value});save()?home():m.textContent="保存できませんでした。";
+    }},"保存する"),el("button",{class:"link",onclick:home},"保存せずにもどる"));
+}
+/* ===== クイズ ===== */
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+function choose(){
+  const ex=parseExtra(S.extra).o,used=new Set(),out=[];let order=[];
+  while(order.length<S.count)order.push(...shuffle(S.subj));
+  for(const s of order.slice(0,S.count)){
+    const add=ex.filter(e=>e.s===s).map(e=>e.d);let d;
+    if(s==="算数"&&(!add.length||Math.random()<.6)){let k=0;do d=P(MATH)();while(used.has(d[0])&&++k<50)}
+    else{
+      const all=(BANK[s]||[]).concat(add),free=all.filter(q=>!used.has(q[0]));
+      const fresh=free.filter(q=>!S.seen.includes(q[0]));
+      if(!fresh.length){const names=new Set(all.map(q=>q[0]));S.seen=S.seen.filter(q=>!names.has(q))}
+      d=P(fresh.length?fresh:free.length?free:all);
+    }
+    used.add(d[0]);out.push({s,d});
+  }
+  return out;
+}
+function quiz(){
+  const qs=choose(),res=[];
+  const step=()=>{
+    const i=res.length;
+    if(i===qs.length)return result(res.filter(Boolean).length);
+    const {s,d}=qs[i],box=el("div",{"aria-live":"polite"});
+    const dots=el("div",{class:"dots","aria-hidden":"true"},...qs.map((_,k)=>el("i",{class:k<i?(res[k]?"o":"x"):""})));
+    const bs=shuffle(d.slice(1,5)).map(o=>el("button",{onclick(){
+      const ok=o===d[1];res.push(ok);
+      bs.forEach(b=>{b.disabled=true;if(b.textContent===d[1])b.className="ok"});if(!ok)this.className="ng";
+      if(ok&&s!=="算数")S.seen.push(d[0]);save();
+      dots.children[i].className=ok?"o":"x";
+      const nx=el("button",{class:"primary",onclick:step},i+1<qs.length?"次の問題":"結果を見る");
+      if(!ok){nx.disabled=true;nx.style.opacity=.5;setTimeout(()=>{nx.disabled=false;nx.style.opacity=1},4000)}
+      box.append(el("div",{class:"ex"},el("b",{class:ok?"o":"x"},ok?"○ 正解":"× 正解は「"+d[1]+"」"),el("p",{},d[5]||"")),nx);
+      nx.scrollIntoView({block:"nearest"});
+    }},o));
+    show(el("div",{class:"bar"},el("span",{class:"sub"},`${s}　${i+1}／${qs.length}問`),dots),el("p",{class:"q"},d[0]),el("div",{class:"opts"},...bs),box);
+  };
+  step();
+}
+function result(k){
+  const ok=k>=S.pass;if(ok){S.left=S.min*60;save()}
+  show(el("h1",{},`${S.count}問中 ${k}問正解`),
+    el("p",{},ok?`合格です。動画を${S.min}分見られます。`:`合格まであと${S.pass-k}問。新しい問題でもう一度やってみよう。`),
+    el("button",{class:"primary",onclick:ok?(S.resume?()=>play(S.resume):pick):quiz},ok?(S.resume?"続きから見る":"動画を選ぶ"):"もう一度"),
+    ok&&S.resume?el("button",{class:"link",onclick:pick},"別の動画を選ぶ"):"");
+}
+/* ===== 動画 ===== */
+function pick(){
+  if(S.left<=0)return home();
+  show(el("div",{class:"bar"},el("span",{class:"time"},"あと "+mmss(S.left)),el("button",{class:"link",onclick:home},"もどる")),
+    el("h1",{},"動画を選ぶ"),
+    S.videos.length?el("div",{class:"opts"},...S.videos.map(x=>el("button",{onclick:()=>play({v:x.v,l:x.l,t:0,name:x.name})},x.name))):el("p",{},"まだ動画がありません。保護者の設定で追加してください。"));
+}
+const HOST="https://www.youtube-nocookie.com";
+let tick=0,onmsg=null;
+function stopVideo(){clearInterval(tick);tick=0;if(onmsg)removeEventListener("message",onmsg);onmsg=null}
+function play(r){
+  if(S.left<=0)return home();
+  let state=null,last=Date.now(),loaded=false,cur={...r};
+  const q=new URLSearchParams({enablejsapi:1,playsinline:1,rel:0,fs:0,start:Math.floor(r.t||0)});
+  if(location.origin.startsWith("http"))q.set("origin",location.origin);
+  if(r.l)q.set("list",r.l);
+  const f=el("iframe",{title:r.name,allow:"autoplay; encrypted-media; picture-in-picture 'none'",referrerPolicy:"strict-origin-when-cross-origin"});
+  // 動画の中のリンクからYouTube本体へ移動できないようにする
+  f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
+  f.src=HOST+"/embed/"+(r.v||"videoseries")+"?"+q;
+  const tm=el("span",{class:"time"},"あと "+mmss(S.left)),msg=el("p",{class:"err"});
+  show(el("div",{class:"bar"},tm,el("button",{class:"link",onclick(){keep();pick()}},"動画を変える")),el("div",{class:"vid"},f),el("p",{class:"sub"},"止めている間は、時間がへりません。"),msg);
+  const keep=()=>{S.resume=cur;save()};
+  const send=o=>f.contentWindow&&f.contentWindow.postMessage(JSON.stringify({id:1,channel:"widget",...o}),HOST);
+  f.onload=()=>{loaded=true;last=Date.now()};
+  onmsg=e=>{
+    if(e.source!==f.contentWindow||e.origin!==HOST)return;
+    let d;try{d=typeof e.data==="string"?JSON.parse(e.data):e.data}catch(_){return}
+    if(d.event==="onError"){state=-1;msg.textContent="この動画は、ここでは再生できません。別の動画を選んでください。"}
+    const i=d.info;if(!i||typeof i!=="object")return;
+    if(typeof i.playerState==="number")state=i.playerState;
+    if(typeof i.currentTime==="number")cur.t=i.currentTime;
+    if(i.videoData&&/^[\w-]{11}$/.test(i.videoData.video_id||""))cur.v=i.videoData.video_id;
+  };
+  addEventListener("message",onmsg);
+  tick=setInterval(()=>{
+    const now=Date.now(),dt=Math.min(now-last,3000)/1000;last=now;
+    if(state===null&&loaded){send({event:"listening"});send({event:"command",func:"addEventListener",args:["onError"]})}
+    // 再生状態が分かれば再生中だけ、分からなければ画面を開いている間へらす
+    if(state===null?(loaded&&!document.hidden):(state===1||state===3)){S.left=Math.max(0,S.left-dt);tm.textContent="あと "+mmss(S.left);keep()}
+    if(S.left<=0){
+      keep();show(el("h1",{},"時間になりました"),el("p",{},`続きを見るには、${S.count}問にちょうせんしよう。`),el("button",{class:"primary",onclick:quiz},"問題を始める"));
+    }
+  },1000);
+}
+home();
+</script>
+</body></html>
