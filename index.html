@@ -41,6 +41,10 @@ label{display:block;margin:12px 0}
 input,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin-right:8px}
 textarea{min-height:130px}
+.res button{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:center;padding:8px;font-size:15px;line-height:1.5}
+.res img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
+.res small{display:block;color:var(--sub)}
+.find{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}
 .err{color:var(--ng);font-weight:700}
 </style>
 </head>
@@ -211,7 +215,7 @@ const MATH=[
 ];
 /* ===== 保存 ===== */
 const KEY="gomon1";
-const DEF={pin:"",count:5,pass:4,min:10,subj:["国語","算数","理科","社会","英語"],videos:[],extra:"",left:0,seen:[],resume:null};
+const DEF={pin:"",count:5,pass:4,min:10,subj:["国語","算数","理科","社会","英語"],videos:[],extra:"",left:0,seen:[],resume:null,free:true,safe:true,key:""};
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
@@ -267,17 +271,20 @@ function settings(){
   const v=el("textarea",{value:S.videos.map(x=>x.name+" "+x.url).join("\n"),placeholder:"理科の実験 https://www.youtube.com/watch?v=..."});
   const x=el("textarea",{value:S.extra,placeholder:"算数,12×3は？,36,33,42,30,10×3と2×3をたす"});
   const sub=DEF.subj.map(s=>[s,el("input",{type:"checkbox",checked:S.subj.includes(s)})]);
+  const fr=el("input",{type:"checkbox",checked:S.free}),sf=el("input",{type:"checkbox",checked:S.safe}),ky=el("input",{value:S.key,autocomplete:"off",autocapitalize:"off",spellcheck:false});
   show(el("h1",{},"保護者の設定"),
     el("label",{},"1回の問題数",c),el("label",{},"合格に必要な正解数",p),el("label",{},"見られる時間（分）",t),
     el("h2",{},"教科"),...sub.map(([s,b])=>el("label",{},b,s)),
-    el("h2",{},"見せる動画"),el("p",{class:"sub"},"1行に1つ、「名前 URL」の形で入れます。動画、再生リスト、「youtube.com/channel/UC…」形式のチャンネルが使えます。"),v,
+    el("h2",{},"動画の選び方"),el("label",{},fr,"YouTube全体から自由に選べる"),el("label",{},sf,"子ども向きでない動画を検索結果からできるだけ外す"),
+    el("label",{},"検索用のキー（YouTube Data API）",ky),
+    el("h2",{},"おすすめ動画（なくてもかまいません）"),el("p",{class:"sub"},"1行に1つ、「名前 URL」の形で入れます。動画、再生リスト、「youtube.com/channel/UC…」形式のチャンネルが使えます。"),v,
     el("h2",{},"問題の追加（なくてもかまいません）"),el("p",{class:"sub"},"1行に「教科,問題,正解,まちがい,まちがい,まちがい,解説」の順で入れます。"),x,m,
     el("button",{class:"primary",onclick(){
       const C=+c.value,Q=+p.value,T=+t.value,su=sub.filter(a=>a[1].checked).map(a=>a[0]);
       const L=v.value.split("\n").filter(a=>a.trim()),V=L.map(parse),bad=V.findIndex(a=>!a),E=parseExtra(x.value);
       m.textContent=!(Number.isInteger(C)&&C>=1&&C<=30)?"問題数は1〜30にしてください。":!(Number.isInteger(Q)&&Q>=1&&Q<=C)?"正解数は、問題数以下にしてください。":!(T>=1&&T<=60)?"時間は1〜60分にしてください。":!su.length?"教科を1つ以上選んでください。":bad>=0?`動画の${bad+1}行目を読み取れません。URLを確かめてください。`:E.bad.length?`追加問題の${E.bad.join("、")}行目の形を確かめてください。`:"";
       if(m.textContent)return;
-      Object.assign(S,{count:C,pass:Q,min:T,subj:su,videos:V,extra:x.value});save()?home():m.textContent="保存できませんでした。";
+      Object.assign(S,{count:C,pass:Q,min:T,subj:su,videos:V,extra:x.value,free:fr.checked,safe:sf.checked,key:ky.value.trim()});found={q:"",items:[],next:""};save()?home():m.textContent="保存できませんでした。";
     }},"保存する"),el("button",{class:"link",onclick:home},"保存せずにもどる"));
 }
 /* ===== クイズ ===== */
@@ -327,11 +334,43 @@ function result(k){
     ok&&S.resume?el("button",{class:"link",onclick:pick},"別の動画を選ぶ"):"");
 }
 /* ===== 動画 ===== */
+let found={q:"",items:[],next:""};
+const plain=t=>new DOMParser().parseFromString(t||"","text/html").body.textContent;
+async function search(q,page){
+  const u=new URLSearchParams({part:"snippet",type:"video",videoEmbeddable:"true",maxResults:"15",regionCode:"JP",relevanceLanguage:"ja",safeSearch:S.safe?"strict":"moderate",q,key:S.key});
+  if(page)u.set("pageToken",page);
+  let res,j;
+  try{res=await fetch("https://www.googleapis.com/youtube/v3/search?"+u,{referrerPolicy:"strict-origin-when-cross-origin"});j=await res.json()}catch(e){throw Error("通信できませんでした。電波を確かめて、もう一度さがしてください。")}
+  if(!res.ok){
+    const why=JSON.stringify(j.error||"");
+    throw Error(/quota|rateLimit/i.test(why)?"検索できる回数を使い切りました。夕方5時ごろにまた使えるようになります。":"検索できませんでした。保護者の設定で、検索用のキーを確かめてください。（"+res.status+"）");
+  }
+  return{next:j.nextPageToken||"",items:(j.items||[]).filter(i=>i.id&&/^[\w-]{11}$/.test(i.id.videoId||"")).map(i=>({v:i.id.videoId,name:plain(i.snippet.title),ch:plain(i.snippet.channelTitle)}))};
+}
 function pick(){
   if(S.left<=0)return home();
-  show(el("div",{class:"bar"},el("span",{class:"time"},"あと "+mmss(S.left)),el("button",{class:"link",onclick:home},"もどる")),
-    el("h1",{},"動画を選ぶ"),
-    S.videos.length?el("div",{class:"opts"},...S.videos.map(x=>el("button",{onclick:()=>play({v:x.v,l:x.l,t:0,name:x.name})},x.name))):el("p",{},"まだ動画がありません。保護者の設定で追加してください。"));
+  const go=x=>play({v:x.v,l:x.l||"",t:0,name:x.name});
+  const k=[el("div",{class:"bar"},el("span",{class:"time"},"あと "+mmss(S.left)),el("button",{class:"link",onclick:home},"もどる")),el("h1",{},"動画を選ぶ")];
+  if(S.free){
+    const i=el("input",{type:"search",value:found.q,placeholder:S.key?"見たい動画をさがす":"動画のURLをはる","aria-label":S.key?"見たい動画をさがす":"動画のURL",enterKeyHint:"search"});
+    const m=el("p",{class:"err",role:"status"}),list=el("div",{class:"opts res"}),more=el("button",{class:"link",onclick:()=>run(true)},"もっと見る");
+    const b=el("button",{type:"submit"},S.key?"さがす":"見る");
+    const draw=()=>{list.replaceChildren(...found.items.map(x=>el("button",{onclick:()=>go(x)},el("img",{src:"https://i.ytimg.com/vi/"+x.v+"/mqdefault.jpg",alt:"",loading:"lazy"}),el("span",{},x.name,el("small",{},x.ch)))));more.hidden=!found.next};
+    const run=async add=>{
+      const q=add?found.q:i.value.trim();m.textContent="";if(!q)return;
+      if(/^https?:\/\//.test(q)){const x=parse(q);return x?go(x):void(m.textContent="YouTubeの動画のURLではないようです。")}
+      if(!S.key){m.textContent="ことばでさがすには、保護者の設定で検索用のキーが必要です。";return}
+      b.disabled=more.disabled=true;
+      try{const r=await search(q,add?found.next:"");found={q,items:add?found.items.concat(r.items):r.items,next:r.next};draw();if(!found.items.length)m.textContent="見つかりませんでした。ことばを変えてみてください。"}
+      catch(e){m.textContent=e.message}
+      b.disabled=more.disabled=false;
+    };
+    draw();
+    k.push(el("form",{class:"find",onsubmit(e){e.preventDefault();i.blur();run(false)}},i,b),m,list,more);
+  }
+  if(S.videos.length)k.push(el("h2",{},"おすすめ"),el("div",{class:"opts"},...S.videos.map(x=>el("button",{onclick:()=>go(x)},x.name))));
+  else if(!S.free)k.push(el("p",{},"まだ動画がありません。保護者の設定で追加してください。"));
+  show(...k);
 }
 const HOST="https://www.youtube-nocookie.com";
 let tick=0,onmsg=null;
